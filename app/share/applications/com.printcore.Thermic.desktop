@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Printcore Thermic
+GenericName=Conversor de etiquetas ZPL
+Comment=Converta etiquetas Zebra ZPL em PDF/PNG e imprima em etiquetas termicas
+Exec=printcore-thermic %f
+Icon=printcore-thermic
+Terminal=false
+Categories=Office;Graphics;Printing;
+StartupWMClass=printcore-thermic
+MimeType=text/plain;application/zip;
+Keywords=zpl;zebra;etiqueta;label;pdf;png;

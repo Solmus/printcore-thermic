@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Printcore Thermic</title>
+  <link rel="icon" type="image/png" href="printcore-thermic.png" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --panel2: #243044;
+      --panel3: #141c29;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent2: #2563eb;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+      --hover: #2b3a52;
+      --toolbar: linear-gradient(180deg, #152033, #101722);
+      --field-bg: #1a2332;
+      --chk1: #121820;
+      --chk2: #0c1016;
+      --shadow: rgba(0,0,0,.45);
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+    html[data-theme="light"] {
+      --bg: #eef1f6;
+      --panel: #ffffff;
+      --panel2: #e9edf4;
+      --panel3: #f4f6fa;
+      --border: #d3dae5;
+      --text: #16202d;
+      --muted: #5d6d82;
+      --accent: #2563eb;
+      --accent2: #1d4ed8;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --warn: #d97706;
+      --hover: #dde5f0;
+      --toolbar: linear-gradient(180deg, #ffffff, #f2f5fa);
+      --field-bg: #ffffff;
+      --chk1: #e6eaf1;
+      --chk2: #f7f9fc;
+      --shadow: rgba(20,30,45,.25);
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ---------- Barra de ferramentas superior ---------- */
+    .toolbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--toolbar);
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+      position: relative;
+      z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 4px; }
+    .brand img { width: 22px; height: 22px; border-radius: 5px; display: block; }
+    .brand span { font-weight: 700; font-size: 0.92rem; letter-spacing: .01em; white-space: nowrap; }
+    .spacer { flex: 1 1 auto; }
+
+    .menus { display: flex; align-items: center; gap: 2px; }
+    .menu { position: relative; }
+    .mbtn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mbtn:hover, .menu.open > .mbtn { background: var(--hover); }
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 232px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      box-shadow: 0 12px 30px var(--shadow);
+      padding: 5px;
+      z-index: 60;
+    }
+    .menu.open > .dropdown { display: block; }
+    .dropdown button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .dropdown button:hover:not(:disabled) { background: var(--hover); }
+    .dropdown button:disabled { opacity: .45; cursor: not-allowed; }
+    .dropdown .sep { height: 1px; background: var(--border); margin: 5px 6px; }
+    .kbd { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+    .sub { position: relative; }
+    .sub > button::after { content: "›"; color: var(--muted); }
+    .sub-menu {
+      display: none;
+      position: absolute;
+      top: -5px;
+      left: calc(100% + 2px);
+      min-width: 170px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      box-shadow: 0 12px 30px var(--shadow);
+      padding: 5px;
+    }
+    .sub:hover > .sub-menu, .sub.open > .sub-menu { display: block; }
+
+    .badge {
+      font-size: 0.68rem;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      width: 32px; height: 30px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--text);
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-btn:hover { background: var(--hover); border-color: var(--border); }
+    .icon-btn svg { width: 17px; height: 17px; display: block; }
+
+    /* ---------- Status ---------- */
+    .status {
+      flex: 0 0 auto;
+      margin: 8px 14px 0;
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+    }
+    .status.show { display: flex; align-items: center; gap: 10px; }
+    .status #statusMsg { flex: 1 1 auto; min-width: 0; }
+    .status #statusClose {
+      flex: 0 0 auto;
+      width: 22px; height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: inherit;
+      font-size: 1.05rem;
+      line-height: 1;
+      cursor: pointer;
+      opacity: .7;
+    }
+    .status #statusClose:hover { opacity: 1; background: rgba(127,127,127,.22); }
+    .status.ok { border-color: rgba(34,197,94,.5); color: var(--ok); }
+    .status.err { border-color: rgba(239,68,68,.5); color: var(--err); }
+    .status.info { border-color: rgba(59,130,246,.5); color: var(--accent); }
+    .status.warn { border-color: rgba(245,158,11,.5); color: var(--warn); }
+
+    /* ---------- Miniaturas de páginas ---------- */
+    .thumbs {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel3);
+      overflow-x: auto;
+    }
+    .thumbs[hidden] { display: none; }
+    .thumbs .thumbs-label {
+      flex: 0 0 auto;
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      writing-mode: horizontal-tb;
+    }
+    .thumb {
+      position: relative;
+      flex: 0 0 auto;
+      width: 54px;
+      padding: 0;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      overflow: visible;
+    }
+    .thumb img { display: block; width: 50px; height: 50px; object-fit: contain; background: #fff; border-radius: 4px; }
+    .thumb.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,.35); }
+    .thumb .thumb-n {
+      position: absolute;
+      left: 0; bottom: 0;
+      font-size: .62rem;
+      line-height: 1;
+      padding: 1px 3px;
+      background: rgba(0,0,0,.6);
+      color: #fff;
+      border-bottom-left-radius: 4px;
+    }
+    .thumb .thumb-x {
+      position: absolute;
+      top: -7px; right: -7px;
+      width: 18px; height: 18px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--err);
+      color: #fff;
+      font-size: .8rem;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+    }
+    .thumb:hover .thumb-x, .thumb:focus-within .thumb-x { display: block; }
+    .thumb.broken { background: repeating-linear-gradient(45deg, #eee, #eee 6px, #ddd 6px, #ddd 12px); }
+    .thumb.broken img { display: none; }
+
+    /* ---------- Layout principal (preenche a janela, sem bordas laterais) ---------- */
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 14px;
+      width: 100%;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .panel-title {
+      flex: 0 0 auto;
+      height: 44px;
+      padding: 0 13px;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--panel2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    textarea#zpl {
+      flex: 1 1 auto;
+      min-height: 60px;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      padding: 13px;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    /* ---------- Ferramentas (ajustam sozinhas, quebram linha sem cortar) ---------- */
+    .controls {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 13px;
+      border-top: 1px solid var(--border);
+      background: var(--panel3);
+      align-items: flex-end;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 132px; min-width: 118px; }
+    .field label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .field select, .field input[type="number"], .field input[type="text"] {
+      background: var(--field-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.85rem;
+      width: 100%;
+      min-width: 0;
+    }
+    .field.check { flex: 0 1 auto; flex-direction: row; align-items: center; gap: 8px; padding-bottom: 6px; min-width: 0; }
+    .field.check input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
+    .field.check label { text-transform: none; font-size: 0.8rem; color: var(--text); letter-spacing: 0; }
+
+    .actions {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 8px;
+      padding: 11px 13px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      background: var(--panel3);
+    }
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 9px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: filter .15s, transform .05s;
+      font-family: inherit;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #fff; }
+    button.primary:hover:not(:disabled) { background: var(--accent2); filter: brightness(1.08); }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.ghost:hover:not(:disabled) { background: var(--hover); }
+
+    .meta {
+      flex: 0 0 auto;
+      padding: 8px 13px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      min-height: 32px;
+      word-break: break-all;
+      background: var(--panel3);
+    }
+
+    /* ---------- Pré-visualização (proporções preservadas) ---------- */
+    .preview-wrap {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      min-height: 0;
+      overflow: auto;
+      background-color: var(--chk2);
+      background-image:
+        linear-gradient(45deg, var(--chk1) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--chk1) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--chk1) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--chk1) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .preview-wrap.empty {
+      background: var(--field-bg);
+      background-image: none;
+    }
+    .preview-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      background: #fff;
+      box-shadow: 0 8px 32px var(--shadow);
+      border-radius: 2px;
+      flex: 0 0 auto;
+    }
+    .placeholder {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--field-bg);
+      border-radius: 8px;
+    }
+
+    footer {
+      flex: 0 0 auto;
+      text-align: center;
+      padding: 7px 12px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      border-top: 1px solid var(--border);
+      background: var(--panel3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    footer a { color: var(--accent); }
+
+    .spin {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Modais ---------- */
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .backdrop.show { display: flex; }
+    .modal {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.5);
+      width: min(560px, 100%);
+      max-height: 86vh;
+      overflow: auto;
+      padding: 20px 22px;
+    }
+    .modal.show { display: block; }
+    .modal h2 { margin: 0 0 4px; font-size: 1.05rem; }
+    .modal p { margin: 8px 0; font-size: 0.88rem; color: var(--muted); line-height: 1.55; }
+    .modal .row { display: flex; flex-direction: column; gap: 5px; margin: 12px 0; }
+    .modal .row label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .modal .row input, .modal .row select {
+      background: var(--field-bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; font-family: inherit;
+    }
+    .modal .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .modal ul { margin: 8px 0; padding-left: 18px; color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+    .modal .about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+    .modal .about-head img { width: 64px; height: 64px; border-radius: 12px; }
+    .modal code { font-family: var(--mono); font-size: 0.8rem; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+
+    /* ---------- Impressão ---------- */
+    /* Margem e tamanho da página são injetados por JS (#pageStyle) para
+       casarem exatamente com a mídia escolhida na janela de impressão. */
+    #printArea { display: none; }
+    @media print {
+      body > *:not(#printArea) { display: none !important; }
+      html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: hidden !important;
+        display: block !important;
+      }
+      #printArea {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 100%;
+        height: var(--print-page-h, 6in);
+        max-height: var(--print-page-h, 6in);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+      #printArea img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        background: #fff;
+        box-shadow: none;
+      }
+      /* Layout de impressão */
+      #printArea.center img { max-width: none; max-height: none; }
+      #printArea.side { flex-direction: row; align-items: stretch; }
+      #printArea.side img { max-width: 50%; max-height: 100%; }
+      #printArea.side img + img { border-left: 1px dashed #bbb; }
+      /* GTK/CUPS ainda desloca a área em 0,2in mesmo com margens zero;
+         compensar o deslocamento evita uma segunda folha em branco. */
+      html.native-print #printArea { margin-top: -0.2in !important; }
+      @page { margin: 0; size: auto; }
+    }
+  </style>
+  <style id="pageStyle"></style>
+</head>
+<body>
+
+  <!-- ================= Barra de ferramentas ================= -->
+  <div class="toolbar">
+    <div class="brand">
+      <img src="printcore-thermic.png" alt="ZPL" />
+      <span>Printcore Thermic</span>
+    </div>
+
+    <nav class="menus">
+      <div class="menu" id="menuFile">
+        <button class="mbtn" type="button">Arquivo</button>
+        <div class="dropdown">
+          <button type="button" data-act="new">Novo<span class="kbd">Ctrl+N</span></button>
+          <button type="button" data-act="open">Abrir…<span class="kbd">Ctrl+O</span></button>
+          <div class="sep"></div>
+          <button type="button" data-act="save">Salvar<span class="kbd">Ctrl+S</span></button>
+          <button type="button" data-act="saveas">Salvar como…</button>
+          <div class="sep"></div>
+          <div class="sub">
+            <button type="button" data-act="noop">Exportar</button>
+            <div class="dropdown sub-menu">
+              <button type="button" data-act="export-png">Imagem PNG</button>
+              <button type="button" data-act="export-pdf">Documento PDF</button>
+            </div>
+          </div>
+          <button type="button" data-act="print">Imprimir…<span class="kbd">Ctrl+P</span></button>
+          <div class="sep"></div>
+          <button type="button" data-act="close">Fechar<span class="kbd">Alt+F4</span></button>
+        </div>
+      </div>
+
+      <div class="menu" id="menuEdit">
+        <button class="mbtn" type="button">Editar</button>
+        <div class="dropdown">
+          <button type="button" data-act="undo">Desfazer<span class="kbd">Ctrl+Z</span></button>
+          <button type="button" data-act="redo">Refazer<span class="kbd">Ctrl+Y</span></button>
+          <div class="sep"></div>
+          <button type="button" data-act="cut">Recortar<span class="kbd">Ctrl+X</span></button>
+          <button type="button" data-act="copy">Copiar<span class="kbd">Ctrl+C</span></button>
+          <button type="button" data-act="paste">Colar<span class="kbd">Ctrl+V</span></button>
+          <button type="button" data-act="selectall">Selecionar tudo<span class="kbd">Ctrl+A</span></button>
+          <div class="sep"></div>
+          <button type="button" data-act="prefs">Preferências…</button>
+        </div>
+      </div>
+
+      <div class="menu" id="menuView">
+        <button class="mbtn" type="button">Ver</button>
+        <div class="dropdown">
+          <button type="button" data-act="theme-dark">Tema escuro</button>
+          <button type="button" data-act="theme-light">Tema claro</button>
+          <div class="sep"></div>
+          <button type="button" data-act="fullscreen">Tela cheia<span class="kbd">F11</span></button>
+          <div class="sep"></div>
+          <button type="button" data-act="repreview">Recarregar pré-visualização<span class="kbd">Ctrl+Enter</span></button>
+        </div>
+      </div>
+
+      <div class="menu" id="menuHelp">
+        <button class="mbtn" type="button">Ajuda</button>
+        <div class="dropdown">
+          <button type="button" data-act="reload">Atualizar<span class="kbd">Ctrl+R</span></button>
+          <button type="button" data-act="readme">Leia-me</button>
+          <button type="button" data-act="contribute">Contribua</button>
+          <div class="sep"></div>
+          <button type="button" data-act="docs">Como funciona</button>
+          <button type="button" data-act="about">Sobre</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <span class="badge">Renderizador local</span>
+    <span class="badge" id="apiStatus">pronto</span>
+
+    <button class="icon-btn" id="btnTheme" type="button" title="Alternar tema claro / escuro" aria-label="Alternar tema"></button>
+    <button class="icon-btn" id="btnFs" type="button" title="Tela cheia" aria-label="Tela cheia">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
+  </div>
+
+  <div class="status" id="status" aria-live="polite">
+    <span id="statusMsg" role="status"></span>
+    <button type="button" id="statusClose" title="Dispensar aviso" aria-label="Dispensar aviso">×</button>
+  </div>
+
+  <!-- ================= Conteúdo ================= -->
+  <main>
+    <section class="panel">
+      <div class="panel-title">
+        <span>Código ZPL</span>
+        <button class="ghost" id="btnSample" style="padding:5px 10px;font-size:0.75rem;line-height:1;">Exemplo</button>
+      </div>
+      <textarea id="zpl" spellcheck="false" placeholder="Cole seu ZPL aqui...&#10;&#10;^XA&#10;^FO50,50^A0N,50,50^FDHello World^FS&#10;^XZ"></textarea>
+
+      <div class="controls">
+        <div class="field">
+          <label>Densidade</label>
+          <select id="dpmm">
+            <option value="6">6 dpmm (152 dpi)</option>
+            <option value="8" selected>8 dpmm (203 dpi)</option>
+            <option value="12">12 dpmm (300 dpi)</option>
+            <option value="24">24 dpmm (600 dpi)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Largura (in)</label>
+          <select id="width">
+            <option value="2">2,0</option>
+            <option value="2.5">2,5</option>
+            <option value="3">3,0</option>
+            <option value="3.5">3,5</option>
+            <option value="4" selected>4,0</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Altura (in)</label>
+          <select id="height">
+            <option value="1">1,0</option>
+            <option value="2">2,0</option>
+            <option value="3">3,0</option>
+            <option value="4">4,0</option>
+            <option value="5">5,0</option>
+            <option value="6" selected>6,0</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rotação</label>
+          <select id="rotation">
+            <option value="0" selected>0°</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Layout</label>
+          <select id="layout">
+            <option value="fit" selected>Ajustar a página</option>
+            <option value="center">Centralizar</option>
+            <option value="side">Lado a lado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Páginas</label>
+          <select id="pages">
+            <option value="atual" selected>Atual</option>
+            <option value="todas">Todas (multi)</option>
+            <option value="esquerda">Esquerda</option>
+            <option value="direita">Direita</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="btnImport" title="Importar arquivo .txt ou .zip">Importar</button>
+        <button class="primary" id="btnPreview">Pré-visualizar</button>
+        <button class="primary" id="btnPdf">Baixar PDF</button>
+        <button class="primary" id="btnPng">Baixar PNG</button>
+        <button class="primary" id="btnPrint" title="Imprimir — escolher impressora">Imprimir</button>
+        <button class="primary" id="btnBt" title="Imprimir por Bluetooth (TSPL)">Bluetooth</button>
+        <button class="primary" id="btnClear">Limpar</button>
+      </div>
+
+      <div class="meta" id="meta">Aguardando ZPL…</div>
+      <input type="file" id="fileInput" accept=".txt,.zip" hidden />
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Pré-visualização</span>
+        <span id="previewDims" style="font-family:var(--mono);"></span>
+      </div>
+      <div class="preview-wrap empty" id="preview">
+        <div class="placeholder">Clique em <strong>Pré-visualizar</strong><br/>para renderizar o label</div>
+      </div>
+      <div class="thumbs" id="thumbs" hidden>
+        <span class="thumbs-label">Páginas</span>
+      </div>
+      <div class="meta" id="warnings">Warnings: —</div>
+    </section>
+  </main>
+
+  <footer>
+    Renderização 100% local · <code>Zebrash/WASM</code> embutido · PDF gerado no navegador
+    · sem envio de dados, sem internet, sem servidor
+  </footer>
+
+  <!-- ================= Modais ================= -->
+  <div class="backdrop" id="backdrop">
+    <div class="modal" id="modalPrefs">
+      <h2>Preferências</h2>
+      <p>Valores usados ao abrir o aplicativo.</p>
+      <div class="grid2">
+        <div class="row">
+          <label for="prefDpmm">Densidade padrão</label>
+          <select id="prefDpmm">
+            <option value="6">6 dpmm (152 dpi)</option>
+            <option value="8">8 dpmm (203 dpi)</option>
+            <option value="12">12 dpmm (300 dpi)</option>
+            <option value="24">24 dpmm (600 dpi)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="prefTheme">Tema</label>
+          <select id="prefTheme">
+            <option value="dark">Escuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="prefWidth">Largura padrão (in)</label>
+          <select id="prefWidth">
+            <option value="2">2,0</option>
+            <option value="2.5">2,5</option>
+            <option value="3">3,0</option>
+            <option value="3.5">3,5</option>
+            <option value="4">4,0</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="prefHeight">Altura padrão (in)</label>
+          <select id="prefHeight">
+            <option value="1">1,0</option>
+            <option value="2">2,0</option>
+            <option value="3">3,0</option>
+            <option value="4">4,0</option>
+            <option value="5">5,0</option>
+            <option value="6">6,0</option>
+          </select>
+        </div>
+      </div>
+
+      <h2 style="margin-top:16px;">Impressão</h2>
+      <div class="grid2">
+        <div class="row">
+          <label for="prefLayout">Layout de impressão</label>
+          <select id="prefLayout">
+            <option value="fit">Ajustar a página</option>
+            <option value="center">Centralizar</option>
+            <option value="side">Lado a lado</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="prefMargin">Margem de impressão (mm)</label>
+          <input type="number" id="prefMargin" min="0" max="50" step="1" value="0" />
+        </div>
+        <div class="row" style="grid-column:1 / -1;" role="group" aria-label="Pasta de download padrão">
+          <label for="prefDirLabel">Pasta de download padrão</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="prefDirLabel" style="flex:1 1 auto;min-width:0;font-size:.82rem;color:var(--muted);word-break:break-all;">(pasta padrão do sistema)</span>
+            <button type="button" class="ghost" id="prefDirPick" style="flex:0 0 auto;">Escolher…</button>
+            <button type="button" class="ghost" id="prefDirClear" style="flex:0 0 auto;">Limpar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <button class="ghost" data-close>Cancelar</button>
+        <button class="primary" id="prefSave">Salvar</button>
+      </div>
+    </div>
+
+    <div class="modal" id="modalAbout">
+      <div class="about-head">
+        <img src="printcore-thermic.png" alt="Printcore Thermic" />
+        <div>
+          <h2>Printcore Thermic</h2>
+          <p style="margin:2px 0 0;">Versão 1.4 · Linux (GTK3/WebKitGTK ou navegador)</p>
+        </div>
+      </div>
+      <p>Conversor de etiquetas Zebra ZPL para PDF/PNG com renderização <strong>local</strong>
+         (Zebrash/WASM). Nenhum código ZPL sai do computador: não usa API, nuvem ou internet. Impressão por Bluetooth (TSPL).
+         Inclui exportação, impressão e importação de arquivos <code>.txt</code>/<code>.zip</code>.</p>
+      <p>Etiqueta: <code>^XA … ^XZ</code> · Densidades 6/8/12/24 dpmm · Rotação 0/90/180/270°.</p>
+      
+      <div class="foot">
+        <button class="primary" data-act="contribute">Contribua (Pix)</button>
+        <button class="ghost" data-close>Fechar</button>
+      </div>
+    </div>
+
+    <div class="modal" id="modalHelp">
+      <h2>Leia-me</h2>
+      <p><strong>Uso rápido</strong></p>
+      <ul>
+        <li>Clique em <strong>Exemplo</strong> para carregar um ZPL e gerar a prévia na hora.</li>
+        <li>Cole o código ZPL no campo da esquerda ou use <strong>Importar</strong> (<code>.txt</code> / <code>.zip</code>).</li>
+        <li>Em um <code>.zip</code>, apenas os arquivos <code>.txt</code> são lidos — <code>.pdf</code> e os demais são descartados.</li>
+        <li>Ajuste densidade, largura, altura, rotação, <strong>Layout</strong> e <strong>Páginas</strong>; clique em <strong>Pré-visualizar</strong>.</li>
+        <li><strong>Baixar PDF</strong> / <strong>Baixar PNG</strong> abrem o diálogo de pasta do sistema (ou a pasta padrão de <em>Editar → Preferências</em>).</li>
+        <li><strong>Imprimir</strong> ajusta a etiqueta à página escolhida; em etiquetas multi-página surgem miniaturas clicáveis abaixo da pré-visualização.</li>
+        <li>Atalhos: <code>Ctrl+O</code> abrir · <code>Ctrl+S</code> salvar · <code>Ctrl+P</code> imprimir · <code>Ctrl+Enter</code> pré-visualizar.</li>
+        <li>A barra superior tem <em>Arquivo</em>, <em>Editar</em>, <em>Ver</em> e <em>Ajuda</em>, além do ícone de lua para o tema.</li>
+      </ul>
+      <p><strong>Saída:</strong> conversão local pelo Zebrash/WASM (MIT), embutido no instalador.
+         Funciona offline; o PDF é montado pelo próprio aplicativo, sem serviços externos.</p>
+      <div class="foot">
+        <button class="primary" data-close>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+
+  <!-- Renderizador ZPL local (Zebrash compilado em WASM). Sem internet. -->
+  <script src="renderer/zpl-renderer.js"></script>
+  <script>
+    const PIX_URL = "https://nubank.com.br/cobrar/d3f480/6afa139c-effe-4354-b8ea-a24f342aba33";
+    const $ = (id) => document.getElementById(id);
+
+    /* Estado global da sessão de preview */
+    const state = {
+      selectedPage: 0,
+      total: 1,
+      pages: [],          /* [{ index, url }] das miniaturas */
+      removed: new Set(), /* índices de página excluídos pelo usuário */
+      downloadDir: "",
+      margin: 0,
+    };
+    let dirPickPending = false;
+
+    function updateDirLabel() {
+      const el = $("prefDirLabel");
+      if (el) el.textContent = state.downloadDir || "(pasta padrão do sistema)";
+    }
+
+    /* Atribui valor a um <select>, criando a opção se ainda não existir
+       (protege preferências antigas com valores fora da lista). */
+    function setSelectValue(sel, v) {
+      if (!sel) return;
+      const s = String(v);
+      if (!Array.from(sel.options).some(o => o.value === s)) {
+        const o = document.createElement("option");
+        o.value = s;
+        o.textContent = s;
+        sel.appendChild(o);
+      }
+      sel.value = s;
+      if (sel.value !== s) sel.selectedIndex = 0;
+    }
+
+    const SAMPLE = `^XA
+^FX Top section with logo, name and address.
+^CF0,60
+^FO50,50^GB100,100,100^FS
+^FO75,75^FR^GB100,100,100^FS
+^FO93,93^GB40,40,40^FS
+^FO220,50^FDIntershipping, Inc.^FS
+^CF0,30
+^FO220,115^FD1000 Shipping Lane^FS
+^FO220,155^FDShelbyville TN 38102^FS
+^FO220,195^FDUnited States (USA)^FS
+^FO50,250^GB700,3,3^FS
+^FX Second section with recipient address and permit information.
+^CFA,30
+^FO50,300^FDJohn Doe^FS
+^FO50,340^FD100 Main Street^FS
+^FO50,380^FDSpringfield TN 39021^FS
+^FO50,420^FDUnited States (USA)^FS
+^CFA,15
+^FO600,300^GB150,150,3^FS
+^FO638,340^FDPermit^FS
+^FO638,390^FD123456^FS
+^FO50,500^GB700,3,3^FS
+^FX Third section with barcode.
+^BY5,2,270
+^FO100,550^BC^FD12345678^FS
+^FX Fourth section (the two boxes on the bottom).
+^FO50,900^GB700,250,3^FS
+^FO400,900^GB3,250,3^FS
+^CF0,40
+^FO100,960^FDCtr. X34B-1^FS
+^FO100,1010^FDREF1 F00B47^FS
+^FO100,1060^FDREF2 BL4H8^FS
+^CF0,190
+^FO470,955^FDCA^FS
+^XZ`;
+
+    /* ------------------------------------------------------------
+       Utilidades de status / botões
+    ------------------------------------------------------------ */
+    function setStatus(msg, kind = "info") {
+      const el = $("status");
+      $("statusMsg").textContent = msg;
+      $("statusClose").hidden = false;
+      el.className = "status show " + kind;
+    }
+    function clearStatus() {
+      const el = $("status");
+      $("statusMsg").textContent = "";
+      $("statusClose").hidden = true;
+      el.className = "status";
+    }
+    function setLoading(btn, on) {
+      if (on) {
+        btn.dataset.label = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span>…';
+      } else {
+        btn.disabled = false;
+        btn.textContent = btn.dataset.label || btn.textContent;
+      }
+    }
+
+    /* ------------------------------------------------------------
+       Tema claro / escuro
+    ------------------------------------------------------------ */
+    const ICON_MOON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    const ICON_SUN =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>' +
+      '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      $("btnTheme").innerHTML = t === "light" ? ICON_SUN : ICON_MOON;
+      $("btnTheme").title = t === "light" ? "Tema claro (clique para escuro)" : "Tema escuro (clique para claro)";
+      try { localStorage.setItem("zpl2pdf.theme", t); } catch (_) {}
+    }
+    function toggleTheme() {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light");
+    }
+
+    /* ------------------------------------------------------------
+       Preferências
+    ------------------------------------------------------------ */
+    function loadPrefs() {
+      let p = {};
+      try { p = JSON.parse(localStorage.getItem("zpl2pdf.prefs") || "{}") || {}; } catch (_) {}
+      return p;
+    }
+    function applyPrefs() {
+      const p = loadPrefs();
+      if (p.dpmm) $("dpmm").value = p.dpmm;
+      if (p.width) setSelectValue($("width"), p.width);
+      if (p.height) setSelectValue($("height"), p.height);
+      if (p.layout) $("layout").value = p.layout;
+      state.margin = Math.max(0, Math.min(50, parseInt(p.margin, 10) || 0));
+      applyPageStyle();
+      if (p.theme) applyTheme(p.theme);
+    }
+
+    /* Tamanho e margem da folha injetados em #pageStyle (após o CSS
+       principal). WebKitGTK resolve vh pelo tamanho da janela na impressão,
+       por isso a altura usa unidade física (bug WebKit 329663). */
+    function applyPageStyle() {
+      const mm = Math.max(0, Math.min(50, parseInt(state.margin, 10) || 0));
+      const width = parseFloat($("width").value) || 4;
+      const height = parseFloat($("height").value) || 6;
+      document.documentElement.style.setProperty("--print-page-h", `${height}in`);
+      $("pageStyle").textContent =
+        `@media print { @page { size: ${width}in ${height}in; margin: ${mm}mm; } }`;
+    }
+
+    /* ------------------------------------------------------------
+       Renderização local
+    ------------------------------------------------------------ */
+    /* ------------------------------------------------------------
+       Renderizador ZPL local (Zebrash/WASM) — 100% offline
+       ------------------------------------------------------------ */
+    let renderCache = { key: "", pages: [] };
+
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function pageKey() {
+      return [
+        $("zpl").value, $("dpmm").value, $("width").value, $("height").value
+      ].join("\u0001");
+    }
+
+    async function renderPages() {
+      const zpl = $("zpl").value;
+      if (!zpl.trim()) throw new Error("Cole um código ZPL primeiro.");
+      const key = pageKey();
+      if (renderCache.key !== key) {
+        if (!window.zpljs || typeof zpljs.zplToBase64MultipleAsync !== "function") {
+          throw new Error("Renderizador local não encontrado. Confira a pasta renderer/ da instalação.");
+        }
+        await zpljs.ready;
+        const widthMm  = (parseFloat($("width").value)  || 4) * 25.4;
+        const heightMm = (parseFloat($("height").value) || 6) * 25.4;
+        const dpmm = parseFloat($("dpmm").value) || 8;
+        const list = await zpljs.zplToBase64MultipleAsync(zpl, widthMm, heightMm, dpmm);
+        renderCache = { key, pages: list.map(base64ToBytes) };
+      }
+      return renderCache.pages;
+    }
+
+    function selectedIndexes(pages, forceIndex) {
+      if (forceIndex !== undefined) return [forceIndex];
+      switch ($("pages").value) {
+        case "todas":    return pages.map((_, i) => i);
+        case "esquerda": return [0];
+        case "direita":  return [1];
+        default:         return [state.selectedPage];
+      }
+    }
+
+    function loadImage(bytes) {
+      const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("PNG inválido.")); };
+        img.src = url;
+      });
+    }
+
+    function pageCanvas(img) {
+      const rot = parseInt($("rotation").value, 10) || 0;
+      const swap = rot === 90 || rot === 270;
+      const canvas = document.createElement("canvas");
+      canvas.width  = swap ? img.naturalHeight : img.naturalWidth;
+      canvas.height = swap ? img.naturalWidth  : img.naturalHeight;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(rot * Math.PI / 180);
+      ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      ctx.restore();
+      return canvas;
+    }
+
+    async function canvasPngBytes(canvas) {
+      const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    function adler32(bytes) {
+      let a = 1, b = 0;
+      for (let i = 0; i < bytes.length; i++) {
+        a = (a + bytes[i]) % 65521;
+        b = (b + a) % 65521;
+      }
+      return ((b << 16) | a) >>> 0;
+    }
+
+    /* zlib sem compressao: usado se o navegador nao tiver CompressionStream. */
+    function zlibStored(bytes) {
+      const out = [0x78, 0x01];
+      for (let i = 0; i < bytes.length; i += 65535) {
+        const part = bytes.subarray(i, Math.min(i + 65535, bytes.length));
+        const last = i + 65535 >= bytes.length ? 1 : 0;
+        out.push(last, part.length & 255, part.length >> 8,
+                 (~part.length) & 255, ((~part.length) >> 8) & 255);
+        for (let j = 0; j < part.length; j++) out.push(part[j]);
+      }
+      const sum = adler32(bytes);
+      out.push((sum >>> 24) & 255, (sum >>> 16) & 255, (sum >>> 8) & 255, sum & 255);
+      return new Uint8Array(out);
+    }
+
+    async function deflate(bytes) {
+      if (typeof CompressionStream === "function") {
+        try {
+          const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
+          return new Uint8Array(await new Response(stream).arrayBuffer());
+        } catch (_) { /* cai para o zlib armazenado */ }
+      }
+      return zlibStored(bytes);
+    }
+
+    /* Monta um PDF com uma imagem em tons de cinza por pagina. */
+    async function buildPdf(canvases) {
+      const enc = new TextEncoder();
+      const chunks = [];
+      let pos = 0;
+      const offsets = [0];
+      const push = (v) => {
+        const u = typeof v === "string" ? enc.encode(v) : v;
+        chunks.push(u);
+        pos += u.length;
+      };
+
+      push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+      offsets[1] = pos;
+      push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+      const n = canvases.length;
+      const kids = Array.from({ length: n }, (_, i) => `${3 + i * 3} 0 R`).join(" ");
+      offsets[2] = pos;
+      push(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${n} >>\nendobj\n`);
+
+      const wPt = (parseFloat($("width").value)  || 4) * 72;
+      const hPt = (parseFloat($("height").value) || 6) * 72;
+
+      for (let i = 0; i < n; i++) {
+        const cv = canvases[i];
+        const pageObj = 3 + i * 3;
+        const contentObj = pageObj + 1;
+        const imgObj = pageObj + 2;
+
+        offsets[pageObj] = pos;
+        push(`${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] `
+           + `/Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`);
+
+        const content = `q ${wPt} 0 0 ${hPt} 0 0 cm /Im0 Do Q\n`;
+        offsets[contentObj] = pos;
+        push(`${contentObj} 0 obj\n<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream\nendobj\n`);
+
+        const data = cv.getContext("2d", { willReadFrequently: true })
+                       .getImageData(0, 0, cv.width, cv.height).data;
+        const gray = new Uint8Array(cv.width * cv.height);
+        for (let p = 0, q = 0; p < data.length; p += 4, q++) {
+          gray[q] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+        }
+        const stride = cv.width + 1;
+        const raw = new Uint8Array(stride * cv.height);
+        for (let y = 0; y < cv.height; y++) {
+          raw[y * stride] = 0;  /* filtro PNG "none", aceito pelo /FlateDecode */
+          raw.set(gray.subarray(y * cv.width, (y + 1) * cv.width), y * stride + 1);
+        }
+        const z = await deflate(raw);
+        offsets[imgObj] = pos;
+        push(`${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} `
+           + `/Height ${cv.height} /ColorSpace /DeviceGray /BitsPerComponent 8 `
+           + `/Filter /FlateDecode /Length ${z.length} >>\nstream\n`);
+        push(z);
+        push("\nendstream\nendobj\n");
+      }
+
+      const xref = pos;
+      const size = 3 + n * 3;
+      push(`xref\n0 ${size}\n0000000000 65535 f \n`);
+      for (let i = 1; i < size; i++) {
+        push(String(offsets[i] || 0).padStart(10, "0") + " 00000 n \n");
+      }
+      push(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+
+      const out = new Uint8Array(pos);
+      let k = 0;
+      for (const c of chunks) { out.set(c, k); k += c.length; }
+      return out;
+    }
+
+    async function callRenderer({ accept, forceIndex = undefined } = {}) {
+      const pages = await renderPages();
+      let indexes = selectedIndexes(pages, forceIndex)
+        .filter(i => Number.isInteger(i) && i >= 0 && i < pages.length);
+      if (!indexes.length && pages.length) indexes = [0];  /* pagina inexistente: mostra a primeira */
+      if (!indexes.length) throw new Error("Nenhuma etiqueta disponível para esta página.");
+      if (accept !== "application/pdf") indexes = indexes.slice(0, 1);
+
+      const canvases = [];
+      for (const i of indexes) canvases.push(pageCanvas(await loadImage(pages[i])));
+
+      const isPdf = accept === "application/pdf";
+      const bytes = isPdf ? await buildPdf(canvases) : await canvasPngBytes(canvases[0]);
+      return {
+        bytes,
+        contentType: isPdf ? "application/pdf" : "image/png",
+        warnings: null,
+        total: pages.length,
+        status: 200,
+        index: forceIndex !== undefined ? forceIndex : state.selectedPage,
+        multi: indexes.length > 1,
+      };
+    }
+
+    function formatWarnings(raw) {
+      if (!raw) return "Avisos: nenhum (renderizador local)";
+      const parts = raw.split("|");
+      const out = [];
+      for (let i = 0; i + 4 < parts.length; i += 5) {
+        const cmd = parts[i + 2] || "(geral)";
+        const param = parts[i + 3];
+        const msg = parts[i + 4];
+        out.push(`${cmd}${param ? "[" + param + "]" : ""}: ${msg}`);
+      }
+      return "Avisos (" + (out.length || parts.length / 5) + "): " + (out.join(" · ") || raw);
+    }
+
+    function blobUrl(bytes, type) {
+      return URL.createObjectURL(new Blob([bytes], { type }));
+    }
+
+    /* URL da última visualização PNG (mantida viva para impressão/exportação) */
+    let currentPngUrl = null;
+    function keepPngUrl(url) {
+      if (currentPngUrl && currentPngUrl !== url) URL.revokeObjectURL(currentPngUrl);
+      currentPngUrl = url;
+    }
+    function dropPngUrl() {
+      if (currentPngUrl) { URL.revokeObjectURL(currentPngUrl); currentPngUrl = null; }
+    }
+
+    /* ------------------------------------------------------------
+       Miniaturas de páginas (quando a API devolve mais de 1 label)
+    ------------------------------------------------------------ */
+    function dropThumbs() {
+      (state.pages || []).forEach(p => { if (p.url) URL.revokeObjectURL(p.url); });
+      state.pages = [];
+    }
+
+    function markThumbSelected() {
+      document.querySelectorAll("#thumbs .thumb").forEach(el => {
+        el.classList.toggle("selected", Number(el.dataset.index) === state.selectedPage);
+      });
+    }
+
+    function buildThumb(i, totalN) {
+      const el = document.createElement("div");
+      el.className = "thumb";
+      el.dataset.index = String(i);
+      el.setAttribute("role", "button");
+      el.tabIndex = 0;
+      el.title = `Página ${i + 1} de ${totalN}`;
+      el.innerHTML = `<span class="thumb-n">${i + 1}</span>` +
+                     `<button type="button" class="thumb-x" title="Excluir página ${i + 1}" aria-label="Excluir página ${i + 1}">×</button>`;
+      el.addEventListener("click", (ev) => {
+        if (ev.target.closest(".thumb-x")) return;
+        selectPage(i);
+      });
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectPage(i); }
+      });
+      el.querySelector(".thumb-x").addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        removeThumb(i);
+      });
+      return el;
+    }
+
+    function fillThumb(i, url) {
+      const el = $("thumbs").querySelector(`.thumb[data-index="${i}"]`);
+      if (!el) return;
+      if (url) {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = `Página ${i + 1}`;
+        el.insertBefore(img, el.firstChild);
+      } else {
+        el.classList.add("broken");
+        el.title = "Falha ao carregar esta página";
+      }
+    }
+
+    async function loadThumbs(totalN) {
+      const box = $("thumbs");
+      dropThumbs();
+      box.innerHTML = '<span class="thumbs-label">Páginas</span>';
+      if (!totalN || totalN <= 1) { box.hidden = true; return; }
+
+      const n = Math.min(totalN, 12);
+      const pending = [];
+      for (let i = 0; i < n; i++) {
+        if (state.removed.has(i)) continue;
+        box.appendChild(buildThumb(i, totalN));
+        pending.push(i);
+      }
+      box.hidden = pending.length === 0;
+      markThumbSelected();
+      if (!pending.length) return;
+
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < pending.length) {
+          const i = pending[cursor++];
+          let url = null;
+          try {
+            const { bytes } = await callRenderer({ accept: "image/png", forceIndex: i });
+            url = blobUrl(bytes, "image/png");
+          } catch (_) { url = null; }
+          state.pages.push({ index: i, url });
+          fillThumb(i, url);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, pending.length) }, worker));
+      markThumbSelected();
+    }
+
+    function scopeIsMulti() { return $("pages").value === "todas"; }
+
+    function selectPage(i) {
+      state.selectedPage = i;
+      /* Clicar numa miniatura força o escopo "Atual" para que a seleção
+         seja refletida na pré-visualização. */
+      if ($("pages").value !== "atual") $("pages").value = "atual";
+      markThumbSelected();
+      preview({ keepThumbs: true });
+    }
+
+    function removeThumb(i) {
+      const p = state.pages.find(x => x.index === i);
+      if (p && p.url) URL.revokeObjectURL(p.url);
+      state.pages = state.pages.filter(x => x.index !== i);
+      state.removed.add(i);
+      const el = $("thumbs").querySelector(`.thumb[data-index="${i}"]`);
+      if (el) el.remove();
+
+      const remaining = $("thumbs").querySelectorAll(".thumb").length;
+      if (!remaining) {
+        $("thumbs").hidden = true;
+        state.selectedPage = 0;
+        clearAll();
+        setStatus("Todas as páginas foram excluídas.", "info");
+        return;
+      }
+      if (state.selectedPage === i) {
+        const first = $("thumbs").querySelector(".thumb");
+        state.selectedPage = first ? Number(first.dataset.index) : 0;
+        preview({ keepThumbs: true });
+      } else {
+        markThumbSelected();
+      }
+    }
+
+    async function preview(opts = {}) {
+      const btn = $("btnPreview");
+      clearStatus();
+      setLoading(btn, true);
+      $("previewDims").textContent = "";
+      try {
+        const t0 = performance.now();
+        const { bytes, warnings, total } = await callRenderer({ accept: "image/png" });
+        const ms = Math.round(performance.now() - t0);
+        const url = blobUrl(bytes, "image/png");
+        keepPngUrl(url);
+        const wrap = $("preview");
+        wrap.classList.remove("empty");
+        wrap.innerHTML = "";
+        const img = new Image();
+        img.onload = () => {
+          $("previewDims").textContent = `${img.naturalWidth}×${img.naturalHeight} px`;
+        };
+        img.src = url;
+        img.alt = "Preview ZPL";
+        wrap.appendChild(img);
+        $("warnings").textContent = formatWarnings(warnings);
+
+        const totalN = parseInt(total, 10) || 1;
+        state.total = totalN;
+        if (state.selectedPage >= totalN) state.selectedPage = 0;
+
+        $("meta").textContent = `PNG · ${(bytes.byteLength / 1024).toFixed(1)} KB · ${ms} ms · labels=${total || "?"} · ${$("dpmm").value}dpmm · ${$("width").value}×${$("height").value} in`;
+
+        if (!opts.keepThumbs) await loadThumbs(totalN);
+        else markThumbSelected();
+
+        const pageNote = totalN > 1 && !scopeIsMulti() ? ` · pág. ${state.selectedPage + 1}/${totalN}` : "";
+        setStatus("Preview gerado com sucesso." + pageNote, "ok");
+        $("apiStatus").textContent = "local";
+        $("apiStatus").style.color = "var(--ok)";
+      } catch (e) {
+        setStatus(e.message || String(e), "err");
+        $("apiStatus").textContent = "erro";
+        $("apiStatus").style.color = "var(--err)";
+        if (e.warnings) $("warnings").textContent = formatWarnings(e.warnings);
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    function saveBlob(bytes, type, filename) {
+      const url = blobUrl(bytes, type);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    /* ------------------------------------------------------------
+       Salvamento: prefere o diálogo de pasta nativo (GTK4) e usa o
+       download do navegador apenas como reserva.
+    ------------------------------------------------------------ */
+    function bytesToBase64(bytes) {
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      let s = "";
+      const CHUNK = 0x8000;
+      for (let i = 0; i < u8.length; i += CHUNK) {
+        s += String.fromCharCode.apply(null, u8.subarray(i, i + CHUNK));
+      }
+      return btoa(s);
+    }
+
+    function saveViaNative(kind, filename, bytes) {
+      const len = bytes && (bytes.byteLength || bytes.length) || 0;
+      if (!len) { setStatus("Nada para salvar.", "err"); return true; }
+      if (len > 8 * 1024 * 1024) return false;   /* muito grande: usa o navegador */
+      const ok = nativeMsg(`save:${kind}:${filename}:${bytesToBase64(bytes)}`);
+      if (ok) setStatus("Escolha a pasta onde salvar o arquivo…", "info");
+      return ok;
+    }
+
+    window.__zplSaveDone = (status, msg) => {
+      if (status === "saved") setStatus(msg || "Arquivo salvo.", "ok");
+      else if (status === "cancelled") setStatus(msg || "Salvamento cancelado.", "info");
+      else setStatus(msg || "Não foi possível salvar o arquivo.", "err");
+    };
+
+    window.__zplDirDone = (status, path) => {
+      state.downloadDir = path || "";
+      updateDirLabel();
+      if (dirPickPending) {
+        dirPickPending = false;
+        if (status === "ok") setStatus(`Pasta de download padrão: ${path}`, "ok");
+        else if (status !== "cancelled") setStatus(path || "Não foi possível definir a pasta.", "err");
+      }
+    };
+
+    async function downloadPdf() {
+      const btn = $("btnPdf");
+      clearStatus();
+      setLoading(btn, true);
+      try {
+        const t0 = performance.now();
+        const { bytes, warnings, total, contentType } = await callRenderer({ accept: "application/pdf" });
+        const ms = Math.round(performance.now() - t0);
+        const name = `label-${Date.now()}.pdf`;
+        $("warnings").textContent = formatWarnings(warnings);
+        $("meta").textContent = `PDF · ${(bytes.byteLength / 1024).toFixed(1)} KB · ${ms} ms · pages/labels=${total || "?"} · ${contentType}`;
+        $("apiStatus").textContent = "local";
+        $("apiStatus").style.color = "var(--ok)";
+        if (!saveViaNative("pdf", name, bytes)) {
+          saveBlob(bytes, "application/pdf", name);
+          setStatus("PDF gerado e download iniciado.", "ok");
+        }
+      } catch (e) {
+        setStatus(e.message || String(e), "err");
+        $("apiStatus").textContent = "erro";
+        $("apiStatus").style.color = "var(--err)";
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    async function downloadPng() {
+      const btn = $("btnPng");
+      clearStatus();
+      setLoading(btn, true);
+      try {
+        const { bytes, warnings, total } = await callRenderer({ accept: "image/png" });
+        const name = `label-${Date.now()}.png`;
+        $("warnings").textContent = formatWarnings(warnings);
+        $("meta").textContent = `PNG · ${(bytes.byteLength / 1024).toFixed(1)} KB · labels=${total || "?"}`;
+        if (!saveViaNative("png", name, bytes)) {
+          saveBlob(bytes, "image/png", name);
+          setStatus("PNG baixado.", "ok");
+        }
+      } catch (e) {
+        setStatus(e.message || String(e), "err");
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    /* ------------------------------------------------------------
+       Impressão (abre o seletor de impressoras do sistema)
+    ------------------------------------------------------------ */
+    async function imageToDataUrl(url) {
+      if (!url) return null;
+      if (url.startsWith("data:")) return url;
+      try {
+        const blob = await (await fetch(url)).blob();
+        return await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = () => reject(fr.error);
+          fr.readAsDataURL(blob);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function doBtPrint() {
+      clearStatus();
+      if (!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native)) {
+        setStatus("Bluetooth só funciona na janela nativa do Printcore Thermic.", "err");
+        return;
+      }
+      try {
+        const pages = await renderPages();
+        const images = [];
+        for (const i of selectedIndexes(pages)) {
+          if (pages[i]) images.push(pageCanvas(await loadImage(pages[i])).toDataURL("image/png"));
+        }
+        if (!images.length) throw new Error("Nenhuma etiqueta disponível.");
+        const job = {
+          w: parseFloat($("width").value) || 4,
+          h: parseFloat($("height").value) || 6,
+          dpmm: parseFloat($("dpmm").value) || 8,
+          images,
+          cores: Object.fromEntries(["bg", "panel", "panel2", "border", "text", "accent", "accent2", "field-bg", "hover"]
+            .map(n => [n, getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim()]))
+        };
+        window.webkit.messageHandlers.native.postMessage("btprint:" + JSON.stringify(job));
+      } catch (e) {
+        setStatus(e.message || String(e), "err");
+      }
+    }
+
+    async function doPrint() {
+      clearStatus();
+      let img = $("preview").querySelector("img");
+      if (!img || !img.src) {
+        setStatus("Gerando visualização para impressão…", "info");
+        await preview();
+        img = $("preview").querySelector("img");
+        if (!img || !img.src) return;
+      }
+
+      const layout = $("layout").value || "fit";
+      applyPageStyle();
+
+      const area = $("printArea");
+      area.className = "";
+      area.classList.add(layout);
+      area.innerHTML = "";
+
+      const addImg = (src) => {
+        if (!src) return;
+        const i = document.createElement("img");
+        i.src = src;
+        i.alt = "Etiqueta para impressão";
+        area.appendChild(i);
+      };
+
+      addImg(img.src);
+
+      /* "Lado a lado": busca a segunda página para dividir a folha */
+      if (layout === "side") {
+        const other = state.pages.find(p => p.index !== state.selectedPage && p.url);
+        if (other) {
+          addImg(other.url);
+        } else {
+          try {
+            const idx = state.selectedPage === 0 ? 1 : 0;
+            const { bytes } = await callRenderer({ accept: "image/png", forceIndex: idx });
+            addImg(blobUrl(bytes, "image/png"));
+          } catch (_) { /* segue com uma página só */ }
+        }
+      }
+
+      setStatus("Abrindo janela de impressão (escolha a impressora)…", "info");
+      const w = $("width").value;
+      const h = $("height").value;
+      const hasNative = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native);
+      const dataUrl = (layout === "fit" || layout === "center")
+        ? await imageToDataUrl(img.src)
+        : null;
+      setTimeout(() => {
+        try {
+          if (dataUrl && nativeMsg(`printpng:${w}:${h}:${dataUrl}`)) return;   /* impressão direta: 1 folha */
+          if (hasNative) document.documentElement.classList.add("native-print");
+          if (nativeMsg(`print:${w}:${h}`)) return;   /* fallback WebKit (ex.: lado a lado) */
+          window.print();                /* fallback: diálogo do navegador */
+          setStatus("Diálogo de impressão aberto.", "ok");
+        } catch (e) {
+          setStatus("Não foi possível abrir a impressão: " + (e.message || e), "err");
+        }
+      }, 80);
+    }
+
+    /* ------------------------------------------------------------
+       Importar arquivo (.txt / .zip)
+    ------------------------------------------------------------ */
+    async function inflateEntry(data, method) {
+      if (method === 0) return new TextDecoder("utf-8").decode(data);
+      if (method === 8) {
+        if (typeof DecompressionStream === "undefined") {
+          throw new Error("Este ambiente não suporta descompactação de .zip.");
+        }
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        const out = await new Response(stream).arrayBuffer();
+        return new TextDecoder("utf-8").decode(out);
+      }
+      throw new Error(`Método de compressão ZIP não suportado (método ${method}).`);
+    }
+
+    async function readZipTexts(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const dv = new DataView(buf.buffer);
+
+      let eocd = -1;
+      const min = Math.max(0, buf.length - 22 - 65535);
+      for (let i = buf.length - 22; i >= min; i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Arquivo .zip inválido ou corrompido.");
+
+      const count = dv.getUint16(eocd + 10, true);
+      let off = dv.getUint32(eocd + 16, true);
+      const entries = [];
+      const dec = new TextDecoder("utf-8");
+
+      for (let n = 0; n < count; n++) {
+        if (off + 46 > buf.length || dv.getUint32(off, true) !== 0x02014b50) break;
+        const method = dv.getUint16(off + 10, true);
+        const compSize = dv.getUint32(off + 20, true);
+        const nameLen = dv.getUint16(off + 28, true);
+        const extraLen = dv.getUint16(off + 30, true);
+        const commentLen = dv.getUint16(off + 32, true);
+        const localOff = dv.getUint32(off + 42, true);
+        const name = dec.decode(buf.subarray(off + 46, off + 46 + nameLen));
+        entries.push({ name, method, compSize, localOff });
+        off += 46 + nameLen + extraLen + commentLen;
+      }
+
+      /* Somente .txt entram; .pdf e todos os demais são descartados. */
+      const texts = [];
+      let discarded = 0;
+      for (const e of entries) {
+        if (e.name.endsWith("/")) continue;
+        const lower = e.name.toLowerCase();
+        if (!lower.endsWith(".txt")) { discarded++; continue; }
+        if (e.localOff + 30 > buf.length || dv.getUint32(e.localOff, true) !== 0x04034b50) continue;
+        const lNameLen = dv.getUint16(e.localOff + 26, true);
+        const lExtraLen = dv.getUint16(e.localOff + 28, true);
+        const start = e.localOff + 30 + lNameLen + lExtraLen;
+        const end = Math.min(buf.length, start + e.compSize);
+        const text = await inflateEntry(buf.subarray(start, end), e.method);
+        texts.push({ name: e.name, text });
+      }
+
+      if (!texts.length) {
+        throw new Error("Nenhum arquivo .txt encontrado dentro do .zip." +
+          (discarded ? ` (${discarded} arquivo(s) não-txt descartado(s), incluindo .pdf)` : ""));
+      }
+      return { texts, discarded };
+    }
+
+    async function importFile(file) {
+      if (!file) return;
+      clearStatus();
+      const name = (file.name || "").toLowerCase();
+      try {
+        let content = "";
+        let note = "";
+        if (name.endsWith(".zip")) {
+          const { texts, discarded } = await readZipTexts(file);
+          content = texts.map(t => t.text).join("\n\n");
+          note = ` · ${texts.length} .txt extraído(s)` +
+                 (discarded ? `, ${discarded} descartado(s) (ex.: .pdf)` : "");
+        } else if (name.endsWith(".txt") || name.endsWith(".zpl") || file.type.startsWith("text/")) {
+          content = await file.text();
+        } else {
+          throw new Error("Formato não suportado. Use arquivos .txt ou .zip.");
+        }
+        if (!content.trim()) throw new Error("O arquivo está vazio.");
+        $("zpl").value = content;
+        setStatus(`Importado "${file.name}"${note}. Clique em Pré-visualizar.`, "ok");
+        $("meta").textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB · ${content.length} caracteres`;
+      } catch (e) {
+        setStatus(e.message || String(e), "err");
+      }
+    }
+
+    /* ------------------------------------------------------------
+       Salvar / Abrir ZPL
+    ------------------------------------------------------------ */
+    function currentZpl() { return $("zpl").value; }
+
+    function saveZpl(as) {
+      const content = currentZpl();
+      if (!content.trim()) { setStatus("Nada para salvar — o campo está vazio.", "warn"); return; }
+      let filename = "label.zpl";
+      if (as) {
+        const v = prompt("Salvar como:", filename);
+        if (v === null) return;
+        filename = (v || filename).trim() || filename;
+      }
+      saveBlob(new TextEncoder().encode(content), "application/octet-stream", filename);
+      setStatus(`Arquivo salvo: ${filename}`, "ok");
+    }
+
+    function openZpl() { $("fileInput").click(); }
+
+    /* ------------------------------------------------------------
+       Modais
+    ------------------------------------------------------------ */
+    function openModal(id) {
+      $("backdrop").classList.add("show");
+      document.querySelectorAll(".modal").forEach(m => m.classList.remove("show"));
+      $(id).classList.add("show");
+    }
+    function closeModals() {
+      $("backdrop").classList.remove("show");
+      document.querySelectorAll(".modal").forEach(m => m.classList.remove("show"));
+    }
+
+    function openPrefs() {
+      const p = loadPrefs();
+      $("prefDpmm").value = p.dpmm || $("dpmm").value;
+      setSelectValue($("prefWidth"), p.width || $("width").value);
+      setSelectValue($("prefHeight"), p.height || $("height").value);
+      $("prefTheme").value = p.theme || document.documentElement.getAttribute("data-theme") || "dark";
+      $("prefLayout").value = p.layout || $("layout").value;
+      $("prefMargin").value = (p.margin != null ? p.margin : state.margin) || 0;
+      updateDirLabel();
+      openModal("modalPrefs");
+    }
+
+    /* ------------------------------------------------------------
+       Navegação externa / fechar (via ponte nativa WebKit/GTK)
+    ------------------------------------------------------------ */
+    function nativeMsg(cmd) {
+      try {
+        const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
+        if (h) { h.postMessage(cmd); return true; }
+      } catch (_) {}
+      return false;
+    }
+    function openExternal(url) {
+      if (!nativeMsg("open:" + url)) window.open(url, "_blank", "noopener");
+    }
+    function closeApp() {
+      if (!nativeMsg("close")) window.close();
+    }
+
+    /* ------------------------------------------------------------
+       Ações de menu
+    ------------------------------------------------------------ */
+    async function runAction(act) {
+      switch (act) {
+        case "new": clearAll(); break;
+        case "open": openZpl(); break;
+        case "save": saveZpl(false); break;
+        case "saveas": saveZpl(true); break;
+        case "export-png": downloadPng(); break;
+        case "export-pdf": downloadPdf(); break;
+        case "print": doPrint(); break;
+        case "close": closeApp(); break;
+
+        case "undo":   focusZpl(); document.execCommand("undo"); break;
+        case "redo":   focusZpl(); document.execCommand("redo"); break;
+        case "cut":    focusZpl(); document.execCommand("cut"); break;
+        case "copy":   focusZpl(); document.execCommand("copy"); break;
+        case "paste":  focusZpl(); pasteFromClipboard(); break;
+        case "selectall": focusZpl(); $("zpl").select(); break;
+        case "prefs":  openPrefs(); break;
+
+        case "theme-dark":  applyTheme("dark"); break;
+        case "theme-light": applyTheme("light"); break;
+        case "fullscreen":  toggleFullscreen(); break;
+        case "repreview":   preview(); break;
+
+        case "reload":     location.reload(); break;
+        case "readme":     openModal("modalHelp"); break;
+        case "contribute": openExternal(PIX_URL); break;
+        case "docs":       openModal("modalHelp"); break;
+        case "about":      openModal("modalAbout"); break;
+        default: break;
+      }
+    }
+
+    function focusZpl() { $("zpl").focus(); }
+    async function pasteFromClipboard() {
+      try {
+        const t = await navigator.clipboard.readText();
+        const ta = $("zpl");
+        const s = ta.selectionStart, e = ta.selectionEnd;
+        ta.setRangeText(t, s, e, "end");
+      } catch (_) {
+        setStatus("Não foi possível ler a área de transferência.", "warn");
+      }
+    }
+    function toggleFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => {});
+    }
+
+    /* ------------------------------------------------------------
+       Menus (clique para abrir/fechar)
+    ------------------------------------------------------------ */
+    function closeMenus() {
+      document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open"));
+      document.querySelectorAll(".sub.open").forEach(m => m.classList.remove("open"));
+    }
+
+    document.querySelectorAll(".menu > .mbtn").forEach(btn => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const menu = btn.parentElement;
+        const wasOpen = menu.classList.contains("open");
+        closeMenus();
+        if (!wasOpen) menu.classList.add("open");
+      });
+      btn.addEventListener("mouseenter", () => {
+        if (document.querySelector(".menu.open")) {
+          closeMenus();
+          btn.parentElement.classList.add("open");
+        }
+      });
+    });
+
+    document.querySelectorAll(".dropdown button[data-act]").forEach(btn => {
+      btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const act = btn.dataset.act;
+        if (act === "noop") {
+          btn.parentElement.classList.toggle("open");
+          return;
+        }
+        closeMenus();
+        await runAction(act);
+      });
+    });
+
+    document.addEventListener("click", closeMenus);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenus(); closeModals(); } });
+
+    /* ------------------------------------------------------------
+       Limpar / exemplo / atalhos
+    ------------------------------------------------------------ */
+    function clearAll() {
+      $("zpl").value = "";
+      $("preview").classList.add("empty");
+      $("preview").innerHTML = '<div class="placeholder">Clique em <strong>Pré-visualizar</strong><br/>para renderizar o label</div>';
+      $("meta").textContent = "Aguardando ZPL…";
+      $("warnings").textContent = "Warnings: —";
+      $("previewDims").textContent = "";
+      dropPngUrl();
+      dropThumbs();
+      $("thumbs").hidden = true;
+      $("thumbs").innerHTML = '<span class="thumbs-label">Páginas</span>';
+      $("printArea").innerHTML = "";
+      state.removed.clear();
+      state.selectedPage = 0;
+      state.total = 1;
+      clearStatus();
+    }
+
+    $("btnPreview").addEventListener("click", preview);
+    $("btnPdf").addEventListener("click", downloadPdf);
+    $("btnPng").addEventListener("click", downloadPng);
+    $("btnPrint").addEventListener("click", doPrint);
+    $("btnBt").addEventListener("click", doBtPrint);
+    $("btnClear").addEventListener("click", clearAll);
+    $("btnSample").addEventListener("click", async () => {
+      $("zpl").value = SAMPLE;
+      state.removed.clear();
+      state.selectedPage = 0;
+      clearStatus();
+      await preview();   /* prévia imediata: o usuário já vê a etiqueta */
+    });
+
+    $("btnImport").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      importFile(f);
+    });
+
+    $("btnTheme").addEventListener("click", toggleTheme);
+    $("btnFs").addEventListener("click", toggleFullscreen);
+
+    $("backdrop").addEventListener("click", (e) => { if (e.target === $("backdrop")) closeModals(); });
+    document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModals));
+    document.querySelectorAll('.modal [data-act="contribute"]').forEach(b =>
+      b.addEventListener("click", () => { closeModals(); openExternal(PIX_URL); }));
+
+    $("prefSave").addEventListener("click", () => {
+      const p = {
+        dpmm: $("prefDpmm").value,
+        width: $("prefWidth").value,
+        height: $("prefHeight").value,
+        theme: $("prefTheme").value,
+        layout: $("prefLayout").value,
+        margin: Math.max(0, Math.min(50, parseInt($("prefMargin").value, 10) || 0)),
+      };
+      try { localStorage.setItem("zpl2pdf.prefs", JSON.stringify(p)); } catch (_) {}
+      $("dpmm").value = p.dpmm;
+      setSelectValue($("width"), p.width);
+      setSelectValue($("height"), p.height);
+      $("layout").value = p.layout;
+      state.margin = p.margin;
+      applyPageStyle();
+      applyTheme(p.theme);
+      closeModals();
+      setStatus("Preferências salvas.", "ok");
+    });
+
+    $("prefDirPick").addEventListener("click", () => {
+      dirPickPending = true;
+      if (!nativeMsg("savedir:")) {
+        dirPickPending = false;
+        setStatus("Escolha de pasta disponível apenas no aplicativo nativo.", "warn");
+      }
+    });
+    $("prefDirClear").addEventListener("click", () => {
+      if (!nativeMsg("savedir:clear")) {
+        state.downloadDir = "";
+        updateDirLabel();
+        setStatus("Pasta de download padrão redefinida.", "ok");
+      }
+    });
+
+    $("statusClose").addEventListener("click", clearStatus);
+
+    $("zpl").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); preview(); }
+    });
+
+    /* Códigos novos invalidam os índices das páginas já excluídas */
+    $("zpl").addEventListener("input", () => {
+      if (state.removed.size || state.selectedPage) {
+        state.removed.clear();
+        state.selectedPage = 0;
+      }
+    });
+
+    /* Alterações nos campos de página também reiniciam a seleção */
+    ["width", "height", "dpmm", "rotation", "pages"].forEach(id => {
+      const el = $(id);
+      if (el) el.addEventListener("change", () => { state.selectedPage = 0; });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) {
+        if (e.key === "F11") { e.preventDefault(); toggleFullscreen(); }
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === "o") { e.preventDefault(); openZpl(); }
+      else if (k === "s") { e.preventDefault(); saveZpl(e.shiftKey); }
+      else if (k === "p") { e.preventDefault(); doPrint(); }
+      else if (k === "n") { e.preventDefault(); clearAll(); }
+      else if (k === "r") { e.preventDefault(); location.reload(); }
+    });
+
+    /* Arrastar e soltar sobre a área de código */
+    $("zpl").addEventListener("dragover", (e) => { e.preventDefault(); });
+    $("zpl").addEventListener("drop", (e) => {
+      e.preventDefault();
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) importFile(f);
+    });
+
+    /* ------------------------------------------------------------
+       Status da API + boot
+    ------------------------------------------------------------ */
+    (function badgeLocal() {
+      const el = $("apiStatus");
+      if (el) { el.textContent = "local"; el.style.color = "var(--ok)"; }
+    })();
+
+    (function boot() {
+      let t = "dark";
+      try { t = localStorage.getItem("zpl2pdf.theme") || "dark"; } catch (_) {}
+      applyTheme(t);
+      applyPrefs();
+      updateDirLabel();
+      nativeMsg("savedir:get");
+    })();
+  </script>
+</body>
+</html>

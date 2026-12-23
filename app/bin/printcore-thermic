@@ -1,0 +1,59 @@
+#!/bin/sh
+# Printcore Thermic - launcher universal.
+#
+# Abre a janela nativa (GTK3 + WebKitGTK) ou, na falta dela, o navegador.
+#
+# Variáveis opcionais: PRINTCORE_DATA_DIR, PRINTCORE_LIB_DIR,
+# PRINTCORE_BACKEND=browser
+
+set -u
+
+# O launcher fica em $PREFIX/bin; dae derivamos $PREFIX/lib e $PREFIX/share.
+# Isso faz --user e --prefix funcionarem sem caminhos fixos em /usr.
+SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
+PREFIX_ROOT=$(CDPATH= cd -- "$SELF_DIR/.." 2>/dev/null && pwd)
+LIB_DIR="${PRINTCORE_LIB_DIR:-$PREFIX_ROOT/lib/printcore-thermic}"
+DATA_DIR="${PRINTCORE_DATA_DIR:-$(dirname "$(dirname "$LIB_DIR")")/share/printcore-thermic}"
+INDEX_HTML="$DATA_DIR/index.html"
+
+gtk3_usable() {
+    [ -f "$LIB_DIR/printcore-thermic-gtk3.py" ] || return 1
+    command -v python3 >/dev/null 2>&1 || return 1
+    python3 -c "
+import gi
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+try:
+    gi.require_version('WebKit2', '4.1')
+except ValueError:
+    gi.require_version('WebKit2', '4.0')
+from gi.repository import Gtk, WebKit2, GdkPixbuf
+import cairo
+" >/dev/null 2>&1
+}
+
+browser_url() {
+    if [ -f "$INDEX_HTML" ]; then
+        python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$INDEX_HTML" 2>/dev/null \
+            || printf 'file://%s\n' "$INDEX_HTML"
+    fi
+}
+
+if [ "${PRINTCORE_BACKEND:-}" != "browser" ] && gtk3_usable; then
+    PRINTCORE_DATA_DIR="$DATA_DIR" exec python3 "$LIB_DIR/printcore-thermic-gtk3.py" "$@"
+fi
+
+url=$(browser_url)
+if [ -n "$url" ]; then
+    if command -v xdg-open >/dev/null 2>&1; then
+        exec xdg-open "$url"
+    elif command -v gio >/dev/null 2>&1; then
+        exec gio open "$url"
+    elif command -v sensible-browser >/dev/null 2>&1; then
+        exec sensible-browser "$url"
+    fi
+fi
+
+echo "Printcore Thermic: nenhum backend disponivel. Instale GTK3 + WebKitGTK 4.x" >&2
+echo "ou um navegador padrao (xdg-utils)." >&2
+exit 1

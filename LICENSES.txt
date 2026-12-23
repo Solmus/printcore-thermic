@@ -1,0 +1,26 @@
+LICENÇAS E COMPONENTES — Printcore Thermic 1.4
+========================================
+
+Aplicativo Printcore Thermic (index.html, scripts de instalação, launcher e backends)
+---------------------------------------------------------------------------
+Licença: MIT. Copyright (c) 2026 Printcore Thermic.
+Permissão é concedida, gratuitamente, a qualquer pessoa que obtenha uma cópia
+deste software e arquivos associados, para usar, copiar, modificar, mesclar,
+publicar, distribuir, sublicenciar e/ou vender cópias, e para permitir que as
+pessoas a quem o software é fornecido o façam, sujeito às condições da Licença
+MIT. O software é fornecido "COMO ESTÁ", SEM GARANTIA DE QUALQUER TIPO.
+
+Renderizador local: zpl-renderer-js 3.4.0
+------------------------------------------
+Arquivo: app/renderer/zpl-renderer.js
+Licença: MIT. Copyright (c) 2025 Fabrizio.
+https://github.com/Fabrizz/zpl-renderer-js
+
+Contém Zebrash (IngridHQ), compilado para WebAssembly.
+Licença: MIT. Copyright (c) IngridHQ.
+https://github.com/ingridhq/zebrash
+
+O renderizador é executado localmente. Nenhuma etiqueta é transmitida para
+servidores externos. A geração de PDF é feita pelo próprio index.html.
+
+Ícone: printcore-thermic.png (256x256) — criado para este aplicativo, domínio público.
