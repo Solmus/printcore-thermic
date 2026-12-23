@@ -1233,13 +1233,7 @@ sudo systemctl restart bluetooth</pre>
         for (let p = 0, q = 0; p < data.length; p += 4, q++) {
           gray[q] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
         }
-        const stride = cv.width + 1;
-        const raw = new Uint8Array(stride * cv.height);
-        for (let y = 0; y < cv.height; y++) {
-          raw[y * stride] = 0;  /* filtro PNG "none", aceito pelo /FlateDecode */
-          raw.set(gray.subarray(y * cv.width, (y + 1) * cv.width), y * stride + 1);
-        }
-        const z = await deflate(raw);
+        const z = await deflate(gray);
         offsets[imgObj] = pos;
         push(`${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} `
            + `/Height ${cv.height} /ColorSpace /DeviceGray /BitsPerComponent 8 `
