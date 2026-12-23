@@ -11,7 +11,7 @@ Converte etiquetas Zebra ZPL em PDF/PNG e imprime em impressoras térmicas, por 
 ## Instalação (Linux)
 
 ```bash
-git clone URL_DO_REPOSITORIO printcore-thermic
+git clone https://github.com/Solmus/printcore-thermic.git printcore-thermic
 cd printcore-thermic
 sudo ./install.sh --with-deps
 ```

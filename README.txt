@@ -10,7 +10,7 @@ Novidades da 1.4
 
 Instalação (Linux)
 
-git clone URL_DO_REPOSITORIO printcore-thermic
+git clone https://github.com/Solmus/printcore-thermic.git printcore-thermic
 cd printcore-thermic
 sudo ./install.sh --with-deps
 
