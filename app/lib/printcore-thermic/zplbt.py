@@ -11,6 +11,11 @@ CONFIG = os.path.join(GLib.get_user_config_dir(), "printcore-thermic", "bluetoot
 def montar_tspl(png, larg_mm, alt_mm, dpmm, gap, densidade, copias, comprimir):
     img = Image.open(io.BytesIO(png)).convert("RGBA")
     img = Image.alpha_composite(Image.new("RGBA", img.size, "white"), img).convert("L")
+    # bobina de 100 mm: etiqueta deitada (ex.: 150x100) sai girada
+    if larg_mm > alt_mm and larg_mm > 108:
+        larg_mm, alt_mm = alt_mm, larg_mm
+        if img.width > img.height:
+            img = img.rotate(90, expand=True)
     larg = (round(larg_mm * dpmm) + 7) // 8 * 8  # múltiplo de 8
     alt = round(alt_mm * dpmm)
     escala = min(larg / img.width, alt / img.height)
@@ -134,14 +139,51 @@ def aplicar_tema(dlg, cores):
     dlg.connect("destroy", lambda *_: Gtk.StyleContext.remove_provider_for_screen(tela, provedor))
 
 
+def ler_config():
+    try:
+        with open(CONFIG, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def salvar_config(dados):
+    os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+    with open(CONFIG, "w", encoding="utf-8") as f:
+        json.dump(dados, f)
+
+
+def montar_trabalhos(job, cfg, copias):
+    return [montar_tspl(base64.b64decode(u.split(",", 1)[1]), job["w"] * 25.4, job["h"] * 25.4,
+                        job["dpmm"], cfg.get("gap", 2), cfg.get("densidade", 8), copias,
+                        cfg.get("zbitmap", True))
+            for u in job["images"]]
+
+
+def imprimir_direto(parent, pedido, avisar):
+    """Imprime na última impressora usada; sem ela, abre a configuração."""
+    cfg = ler_config()
+    mac = cfg.get("mac")
+    if not mac:
+        avisar(False, "Nenhuma impressora configurada. Escolha uma na janela.")
+        abrir_dialogo(parent, pedido)
+        return
+
+    def rodar():
+        try:
+            enviar(mac, cfg.get("canal", 1), montar_trabalhos(json.loads(pedido), cfg, 1))
+            GLib.idle_add(avisar, True, "Enviado para a impressora por Bluetooth.")
+        except Exception as exc:
+            GLib.idle_add(avisar, False,
+                          "Falha no Bluetooth: %s. Ligue a impressora ou use Configurar BT." % exc)
+
+    threading.Thread(target=rodar, daemon=True).start()
+
+
 def abrir_dialogo(parent, pedido):
     """pedido: JSON {w, h (polegadas), dpmm, images: [dataURL]}"""
     job = json.loads(pedido)
-    try:
-        with open(CONFIG, encoding="utf-8") as f:
-            cfg = json.load(f)
-    except (OSError, ValueError):
-        cfg = {}
+    cfg = ler_config()
 
     dlg = Gtk.Dialog(title="Imprimir via Bluetooth", transient_for=parent, modal=True)
     dlg.set_default_size(440, -1)
@@ -225,7 +267,7 @@ def abrir_dialogo(parent, pedido):
     def ao_parear(_):
         mac = lista.get_active_id()
         if mac:
-            em_segundo_plano("Pareando…", lambda: parear(mac), lambda _r: status.set_text("Pareada."))
+            em_segundo_plano("Pareando…", lambda: parear(mac), lambda _r: (salvar_config(dict(cfg, mac=mac)), status.set_text("Pareada.")))
 
     def ao_imprimir(_):
         mac = lista.get_active_id()
@@ -238,13 +280,9 @@ def abrir_dialogo(parent, pedido):
 
         def tarefa():
             inicio = time.monotonic()
-            trabalhos = [montar_tspl(base64.b64decode(u.split(",", 1)[1]), job["w"] * 25.4, job["h"] * 25.4,
-                                     job["dpmm"], o["gap"], o["densidade"], n, o["zbitmap"])
-                         for u in job["images"]]
+            trabalhos = montar_trabalhos(job, o, n)
             enviar(mac, o["canal"], trabalhos)
-            os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
-            with open(CONFIG, "w", encoding="utf-8") as f:
-                json.dump(o, f)
+            salvar_config(o)
             return time.monotonic() - inicio
 
         em_segundo_plano("Enviando…", tarefa,

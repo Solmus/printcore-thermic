@@ -1,4 +1,4 @@
-LICENÇAS E COMPONENTES — Printcore Thermic 1.4
+LICENÇAS E COMPONENTES — Printcore Thermic 1.5
 ========================================
 
 Aplicativo Printcore Thermic (index.html, scripts de instalação, launcher e backends)
@@ -24,3 +24,6 @@ O renderizador é executado localmente. Nenhuma etiqueta é transmitida para
 servidores externos. A geração de PDF é feita pelo próprio index.html.
 
 Ícone: printcore-thermic.png (256x256) — criado para este aplicativo, domínio público.
+
+Leitor de PDF: PDF.js (pdfjs-dist 3.11.174)
+Licença: Apache 2.0, ver app/pdfjs/LICENSE. https://github.com/mozilla/pdf.js

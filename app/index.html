@@ -486,6 +486,15 @@
     .modal .about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
     .modal .about-head img { width: 64px; height: 64px; border-radius: 12px; }
     .modal code { font-family: var(--mono); font-size: 0.8rem; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+    .modal ol.steps { margin: 8px 0; padding-left: 20px; color: var(--muted); font-size: 0.88rem; line-height: 1.65; }
+    .modal ol.steps li { margin-bottom: 10px; }
+    .modal ol.steps strong, .modal ul strong { color: var(--text); }
+    .modal pre.cmd {
+      margin: 6px 0 4px; padding: 8px 10px;
+      background: var(--panel3); border: 1px solid var(--border); border-radius: 6px;
+      font-family: var(--mono); font-size: 0.78rem; line-height: 1.5;
+      color: var(--text); white-space: pre-wrap; overflow-x: auto;
+    }
 
     /* ---------- Impressão ---------- */
     /* Margem e tamanho da página são injetados por JS (#pageStyle) para
@@ -600,6 +609,7 @@
         <div class="dropdown">
           <button type="button" data-act="reload">Atualizar<span class="kbd">Ctrl+R</span></button>
           <button type="button" data-act="readme">Leia-me</button>
+          <button type="button" data-act="bthelpp">Pareamento Bluetooth</button>
           <button type="button" data-act="contribute">Contribua</button>
           <div class="sep"></div>
           <button type="button" data-act="docs">Como funciona</button>
@@ -651,6 +661,7 @@
             <option value="3">3,0</option>
             <option value="3.5">3,5</option>
             <option value="4" selected>4,0</option>
+            <option value="6">6,0</option>
           </select>
         </div>
         <div class="field">
@@ -697,13 +708,15 @@
         <button class="primary" id="btnPreview">Pré-visualizar</button>
         <button class="primary" id="btnPdf">Baixar PDF</button>
         <button class="primary" id="btnPng">Baixar PNG</button>
-        <button class="primary" id="btnPrint" title="Imprimir — escolher impressora">Imprimir</button>
-        <button class="primary" id="btnBt" title="Imprimir por Bluetooth (TSPL)">Bluetooth</button>
+        <button class="primary" id="btnPrint" title="Imprimir — escolher impressora">Imprimir USB</button>
+        <button class="primary" id="btnBtDirect" title="Envia direto para a última impressora Bluetooth">Imprimir BT</button>
+        <button class="primary" id="btnBt" title="Procurar e parear a impressora">Configurar BT</button>
+        <button class="ghost" id="btnBtHelp" type="button" title="Tutorial de pareamento Bluetooth">Tutorial BT</button>
         <button class="primary" id="btnClear">Limpar</button>
       </div>
 
       <div class="meta" id="meta">Aguardando ZPL…</div>
-      <input type="file" id="fileInput" accept=".txt,.zip" hidden />
+      <input type="file" id="fileInput" accept=".txt,.zpl,.zip,.pdf,.xml" hidden />
     </section>
 
     <section class="panel">
@@ -806,7 +819,7 @@
         <img src="printcore-thermic.png" alt="Printcore Thermic" />
         <div>
           <h2>Printcore Thermic</h2>
-          <p style="margin:2px 0 0;">Versão 1.4 · Linux (GTK3/WebKitGTK ou navegador)</p>
+          <p style="margin:2px 0 0;">Versão 1.5 · Linux (GTK3/WebKitGTK ou navegador)</p>
         </div>
       </div>
       <p>Conversor de etiquetas Zebra ZPL para PDF/PNG com renderização <strong>local</strong>
@@ -829,12 +842,61 @@
         <li>Em um <code>.zip</code>, apenas os arquivos <code>.txt</code> são lidos — <code>.pdf</code> e os demais são descartados.</li>
         <li>Ajuste densidade, largura, altura, rotação, <strong>Layout</strong> e <strong>Páginas</strong>; clique em <strong>Pré-visualizar</strong>.</li>
         <li><strong>Baixar PDF</strong> / <strong>Baixar PNG</strong> abrem o diálogo de pasta do sistema (ou a pasta padrão de <em>Editar → Preferências</em>).</li>
-        <li><strong>Imprimir</strong> ajusta a etiqueta à página escolhida; em etiquetas multi-página surgem miniaturas clicáveis abaixo da pré-visualização.</li>
+        <li><strong>Imprimir USB</strong> ajusta a etiqueta à página escolhida; em etiquetas multi-página surgem miniaturas clicáveis abaixo da pré-visualização.</li>
         <li>Atalhos: <code>Ctrl+O</code> abrir · <code>Ctrl+S</code> salvar · <code>Ctrl+P</code> imprimir · <code>Ctrl+Enter</code> pré-visualizar.</li>
         <li>A barra superior tem <em>Arquivo</em>, <em>Editar</em>, <em>Ver</em> e <em>Ajuda</em>, além do ícone de lua para o tema.</li>
+        <li><strong>Bluetooth:</strong> use <strong>Configurar BT</strong> na primeira vez e veja o <strong>Tutorial BT</strong> para parear a impressora.</li>
       </ul>
       <p><strong>Saída:</strong> conversão local pelo Zebrash/WASM (MIT), embutido no instalador.
          Funciona offline; o PDF é montado pelo próprio aplicativo, sem serviços externos.</p>
+      <div class="foot">
+        <button class="primary" data-close>Fechar</button>
+      </div>
+    </div>
+
+    <div class="modal" id="modalBtHelp">
+      <h2>Pareamento Bluetooth</h2>
+      <p>A impressora precisa aceitar <strong>TSPL</strong> e Bluetooth clássico (SPP).
+         Faça o pareamento uma vez; depois use <strong>Imprimir BT</strong> para enviar direto.</p>
+      <ol class="steps">
+        <li><strong>Prepare o sistema</strong> (no .deb as dependências já vêm instaladas):
+          <pre class="cmd">sudo apt install bluez python3-pil
+sudo systemctl enable --now bluetooth</pre>
+        </li>
+        <li><strong>Descubra o endereço MAC da impressora.</strong> Ligue-a e execute:
+          <pre class="cmd">bluetoothctl
+power on
+agent KeyboardDisplay
+default-agent
+scan on</pre>
+          Anote o endereço que aparecer (ex.: <code>AA:BB:CC:DD:EE:FF</code>).
+        </li>
+        <li><strong>Pareie e confie na impressora</strong>, trocando o MAC pelo endereço real:
+          <pre class="cmd">pair AA:BB:CC:DD:EE:FF
+trust AA:BB:CC:DD:EE:FF
+scan off
+quit</pre>
+          Se pedir PIN, tente <code>0000</code> ou <code>1234</code>. Aguarde <em>Pairing successful</em>.
+        </li>
+        <li><strong>Imprima pelo Printcore Thermic:</strong> carregue a etiqueta, clique em
+          <strong>Pré-visualizar</strong>, depois em <strong>Configurar BT</strong>, escolha a impressora,
+          clique em <strong>Parear</strong> e em <strong>Imprimir</strong>. A partir daí,
+          <strong>Imprimir BT</strong> envia para a última impressora usada.
+        </li>
+      </ol>
+      <p><strong>Se algo não funcionar</strong></p>
+      <ul>
+        <li><strong>Não encontrou:</strong> confira se a impressora está ligada e refaça o <code>scan on</code>.</li>
+        <li><strong>Não pareou:</strong> remova o pareamento antigo e reinicie o Bluetooth:
+          <pre class="cmd">bluetoothctl remove AA:BB:CC:DD:EE:FF
+sudo systemctl restart bluetooth</pre>
+        </li>
+        <li><strong>Não imprimiu:</strong> desmarque <strong>Imagem comprimida (ZBITMAP)</strong> ou troque o <strong>Canal RFCOMM</strong> (padrão 1).</li>
+        <li><strong>Canal diferente:</strong> se disponível, use <code>sdptool browse AA:BB:CC:DD:EE:FF</code> e informe o canal em <strong>Configurar BT</strong>.</li>
+        <li><strong>Conexão recusada:</strong> desconecte celulares e outros aparelhos — a impressora costuma aceitar só uma conexão por vez.</li>
+        <li><strong>Alternativa:</strong> use <strong>Imprimir USB</strong> (CUPS) com o cabo.</li>
+      </ul>
+      <p>O tutorial completo também está em <code>Orientações de pareamento Bluetooth.txt</code> no repositório do projeto.</p>
       <div class="foot">
         <button class="primary" data-close>Fechar</button>
       </div>
@@ -845,6 +907,9 @@
 
   <!-- Renderizador ZPL local (Zebrash compilado em WASM). Sem internet. -->
   <script src="renderer/zpl-renderer.js"></script>
+  <script src="pdfjs/pdf.min.js"></script>
+  <script src="pdfjs/pdf.worker.min.js"></script>
+  <script src="docs-import.js"></script>
   <script>
     const PIX_URL = "https://nubank.com.br/cobrar/d3f480/6afa139c-effe-4354-b8ea-a24f342aba33";
     const $ = (id) => document.getElementById(id);
@@ -1014,7 +1079,25 @@
       ].join("\u0001");
     }
 
+    function labelDots() {
+      const dpmm = parseFloat($("dpmm").value) || 8;
+      return [Math.round((parseFloat($("width").value) || 4) * 25.4 * dpmm),
+              Math.round((parseFloat($("height").value) || 6) * 25.4 * dpmm)];
+    }
+
     async function renderPages() {
+      const doc = state.doc;
+      if (doc && doc.kind === "pdf") {
+        const [larg, alt] = labelDots();
+        const key = larg + "x" + alt;
+        if (doc.key !== key) {
+          doc.key = key;
+          doc.pages = DocsImport.pdfParaPaginas(doc.bytes, larg, alt);
+          doc.pages.catch(() => { doc.key = null; });
+        }
+        return doc.pages;
+      }
+      if (doc && doc.kind === "nfe") $("zpl").value = DocsImport.nfeParaZpl(doc.xml, ...labelDots());
       const zpl = $("zpl").value;
       if (!zpl.trim()) throw new Error("Cole um código ZPL primeiro.");
       const key = pageKey();
@@ -1035,7 +1118,7 @@
     function selectedIndexes(pages, forceIndex) {
       if (forceIndex !== undefined) return [forceIndex];
       switch ($("pages").value) {
-        case "todas":    return pages.map((_, i) => i);
+        case "todas":    return pages.map((_, i) => i).filter(i => !state.removed.has(i));
         case "esquerda": return [0];
         case "direita":  return [1];
         default:         return [state.selectedPage];
@@ -1512,13 +1595,15 @@
       }
     }
 
-    async function doBtPrint() {
+    async function doBtPrint(direto) {
       clearStatus();
       if (!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native)) {
         setStatus("Bluetooth só funciona na janela nativa do Printcore Thermic.", "err");
         return;
       }
+      const botao = $("btnBtDirect");
       try {
+        if (direto) { botao.disabled = true; setStatus("Enviando por Bluetooth…", "info"); }
         const pages = await renderPages();
         const images = [];
         for (const i of selectedIndexes(pages)) {
@@ -1533,11 +1618,17 @@
           cores: Object.fromEntries(["bg", "panel", "panel2", "border", "text", "accent", "accent2", "field-bg", "hover"]
             .map(n => [n, getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim()]))
         };
-        window.webkit.messageHandlers.native.postMessage("btprint:" + JSON.stringify(job));
+        window.webkit.messageHandlers.native.postMessage((direto ? "btdirect:" : "btprint:") + JSON.stringify(job));
       } catch (e) {
+        botao.disabled = false;
         setStatus(e.message || String(e), "err");
       }
     }
+
+    window.__btDone = (ok, msg) => {
+      $("btnBtDirect").disabled = false;
+      setStatus(msg, ok ? "ok" : "err");
+    };
 
     async function doPrint() {
       clearStatus();
@@ -1676,6 +1767,31 @@
       try {
         let content = "";
         let note = "";
+        if (name.endsWith(".pdf") || name.endsWith(".xml")) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          let doc;
+          if (name.endsWith(".pdf")) {
+            doc = { kind: "pdf", bytes };
+          } else {
+            const inicio = new TextDecoder().decode(bytes.slice(0, 200));
+            const enc = /encoding=["']iso-8859-1/i.test(inicio) ? "iso-8859-1" : "utf-8";
+            doc = { kind: "nfe", xml: new TextDecoder(enc).decode(bytes) };
+            DocsImport.nfeParaZpl(doc.xml, ...labelDots()); /* valida antes de limpar */
+            setSelectValue($("width"), "6");
+            setSelectValue($("height"), "4");
+            $("rotation").value = "0";
+          }
+          /* PDF aberto depois de uma NF-e volta ao tamanho 4x6 */
+          if (doc.kind === "pdf" && state.doc && state.doc.kind === "nfe") {
+            setSelectValue($("width"), "4");
+            setSelectValue($("height"), "6");
+          }
+          clearAll();
+          state.doc = doc;
+          if (name.endsWith(".pdf")) $("pages").value = "todas";
+          await preview();
+          return;
+        }
         if (name.endsWith(".zip")) {
           const { texts, discarded } = await readZipTexts(file);
           content = texts.map(t => t.text).join("\n\n");
@@ -1684,9 +1800,10 @@
         } else if (name.endsWith(".txt") || name.endsWith(".zpl") || file.type.startsWith("text/")) {
           content = await file.text();
         } else {
-          throw new Error("Formato não suportado. Use arquivos .txt ou .zip.");
+          throw new Error("Formato não suportado. Use arquivos .txt, .zpl, .zip, .pdf ou .xml (NF-e).");
         }
         if (!content.trim()) throw new Error("O arquivo está vazio.");
+        clearAll();
         $("zpl").value = content;
         setStatus(`Importado "${file.name}"${note}. Clique em Pré-visualizar.`, "ok");
         $("meta").textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB · ${content.length} caracteres`;
@@ -1786,6 +1903,7 @@
 
         case "reload":     location.reload(); break;
         case "readme":     openModal("modalHelp"); break;
+        case "bthelpp":    openModal("modalBtHelp"); break;
         case "contribute": openExternal(PIX_URL); break;
         case "docs":       openModal("modalHelp"); break;
         case "about":      openModal("modalAbout"); break;
@@ -1853,6 +1971,8 @@
        Limpar / exemplo / atalhos
     ------------------------------------------------------------ */
     function clearAll() {
+      state.doc = null;
+      renderCache = { key: null, pages: [] };
       $("zpl").value = "";
       $("preview").classList.add("empty");
       $("preview").innerHTML = '<div class="placeholder">Clique em <strong>Pré-visualizar</strong><br/>para renderizar o label</div>';
@@ -1874,10 +1994,13 @@
     $("btnPdf").addEventListener("click", downloadPdf);
     $("btnPng").addEventListener("click", downloadPng);
     $("btnPrint").addEventListener("click", doPrint);
-    $("btnBt").addEventListener("click", doBtPrint);
+    $("btnBt").addEventListener("click", () => doBtPrint(false));
+    $("btnBtDirect").addEventListener("click", () => doBtPrint(true));
+    $("btnBtHelp").addEventListener("click", () => openModal("modalBtHelp"));
     $("btnClear").addEventListener("click", clearAll);
     $("btnSample").addEventListener("click", async () => {
       $("zpl").value = SAMPLE;
+      state.doc = null;
       state.removed.clear();
       state.selectedPage = 0;
       clearStatus();
@@ -1970,6 +2093,7 @@
     });
 
     /* Arrastar e soltar sobre a área de código */
+    $("zpl").addEventListener("input", () => { state.doc = null; });
     $("zpl").addEventListener("dragover", (e) => { e.preventDefault(); });
     $("zpl").addEventListener("drop", (e) => {
       e.preventDefault();

@@ -1,0 +1,99 @@
+PRINTCORE THERMIC — ORIENTAÇÕES DE PAREAMENTO BLUETOOTH
+=========================================================
+
+A impressora precisa aceitar comandos TSPL e Bluetooth clássico (SPP).
+Faça o pareamento uma vez; depois o app envia as etiquetas direto para ela.
+
+1. PREPARE O SISTEMA
+--------------------
+No Debian/Ubuntu/Mint (se instalou o .deb, as dependências já vêm juntas):
+
+    sudo apt install bluez python3-pil
+
+Confira se o serviço Bluetooth está ativo:
+
+    sudo systemctl enable --now bluetooth
+
+2. DESCUBRA O ENDEREÇO MAC DA IMPRESSORA
+---------------------------------------
+Ligue a impressora e abra o bluetoothctl:
+
+    bluetoothctl
+
+Dentro dele, digite (uma linha por vez):
+
+    power on
+    agent KeyboardDisplay
+    default-agent
+    scan on
+
+Aguarde aparecer a impressora, por exemplo:
+
+    Device AA:BB:CC:DD:EE:FF BlueTooth Printer
+
+Anote o endereço MAC (no exemplo, AA:BB:CC:DD:EE:FF) e troque-o pelo
+endereço real da sua impressora nos comandos abaixo.
+
+3. PAREIE E CONFIE NA IMPRESSORA
+--------------------------------
+Ainda no bluetoothctl:
+
+    pair AA:BB:CC:DD:EE:FF
+    trust AA:BB:CC:DD:EE:FF
+    scan off
+    quit
+
+Se pedir PIN, tente 0000 ou 1234.
+Aguarde a mensagem "Pairing successful".
+
+Se a impressora já estava pareada e deu problema, remova o pareamento antigo,
+reinicie o Bluetooth e repita os passos 2 e 3:
+
+    bluetoothctl remove AA:BB:CC:DD:EE:FF
+    sudo systemctl restart bluetooth
+
+4. IMPRIMA PELO PRINTCORE THERMIC
+---------------------------------
+1. Abra o Printcore Thermic e carregue a etiqueta (ZPL, PDF, NF-e etc.).
+2. Clique em "Pré-visualizar" para conferir a etiqueta.
+3. Clique em "Configurar BT".
+4. Escolha a impressora na lista e clique em "Parear".
+5. Ajuste, se necessário:
+   - Canal RFCOMM (padrão 1)
+   - Gap (mm), Densidade e Cópias
+   - Imagem comprimida (ZBITMAP) — desmarque se a impressão não sair
+6. Clique em "Imprimir".
+
+Depois da primeira configuração, o botão "Imprimir BT" envia direto para a
+última impressora usada, sem abrir a janela de configuração.
+
+5. SE ALGO NÃO FUNCIONAR
+------------------------
+- Não encontrou a impressora:
+  Verifique se ela está ligada, se o Bluetooth do PC está ativo e refaça o
+  "scan on". Desligue e ligue a impressora se necessário.
+
+- Não pareou:
+  Pareie pelas configurações de Bluetooth do sistema ou remova o pareamento
+  antigo, reinicie o serviço bluetooth e tente novamente. Se pedir PIN,
+  tente 0000 ou 1234.
+
+- Não imprimiu:
+  Desmarque "Imagem comprimida (ZBITMAP)" na janela "Configurar BT" ou troque
+  o "Canal RFCOMM" (teste 1, 2, 3...).
+
+- Canal RFCOMM diferente:
+  Se o comando existir no seu sistema, veja o canal com:
+      sdptool browse AA:BB:CC:DD:EE:FF
+  Depois informe o canal encontrado em "Configurar BT".
+
+- Conexão recusada ou queda constante:
+  Desconecte celulares e outros aparelhos da impressora — ela normalmente
+  aceita apenas uma conexão por vez. Desligar e ligar a impressora também
+  ajuda a liberar a conexão.
+
+- Alternativa por cabo:
+  Use "Imprimir USB", que envia pela fila do CUPS.
+
+Tutorial atualizado também na página principal do repositório:
+https://github.com/Solmus/printcore-thermic

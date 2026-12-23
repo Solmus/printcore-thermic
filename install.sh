@@ -1,6 +1,6 @@
 #!/bin/sh
 #==============================================================================
-# Printcore Thermic 1.4 — instalador universal (offline)
+# Printcore Thermic 1.5 — instalador universal (offline)
 #
 # Uso:
 #   ./install.sh                  destino automático:
@@ -16,7 +16,7 @@
 #==============================================================================
 set -u
 
-VERSION="1.4"
+VERSION="1.5"
 APP="printcore-thermic"
 SRC_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 APP_DIR="$SRC_DIR/app"
@@ -191,6 +191,9 @@ install -m 0644 "$APP_DIR/share/applications/com.printcore.Thermic.desktop" "$DE
 if [ "$BROWSER_ONLY" -eq 0 ]; then
     install -m 0755 "$APP_DIR/lib/printcore-thermic/printcore-thermic-gtk3.py" "$LIB_DIR/printcore-thermic-gtk3.py"
     install -m 0644 "$APP_DIR/lib/printcore-thermic/zplbt.py" "$LIB_DIR/zplbt.py"
+    install -d "$DATA_DIR/pdfjs"
+    install -m 0644 "$APP_DIR"/pdfjs/* "$DATA_DIR/pdfjs/"
+    install -m 0644 "$APP_DIR/docs-import.js" "$DATA_DIR/docs-import.js"
 fi
 install -m 0755 "$APP_DIR/bin/printcore-thermic" "$BIN_DIR/$APP"
 

@@ -260,6 +260,14 @@ def handle_native(manager, value):
                 save_file(parts[2], base64.b64decode(parts[3]))
             except Exception as exc:
                 notify_save("error", "Falha ao salvar: %s" % exc)
+    elif command.startswith("btdirect:"):
+        def avisar(ok, texto):
+            eval_js("window.__btDone(%s, %s)" % ("true" if ok else "false", json.dumps(texto)))
+        try:
+            import zplbt
+            zplbt.imprimir_direto(window, command[9:], avisar)
+        except Exception as exc:
+            avisar(False, "Bluetooth indisponível: %s" % exc)
     elif command.startswith("btprint:"):
         try:
             import zplbt  # carregado só quando usado
